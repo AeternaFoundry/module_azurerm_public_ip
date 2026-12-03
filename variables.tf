@@ -78,6 +78,30 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.public_ips : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.public_ips : (
+        contains(["Dynamic", "Static"], v.allocation_method)
+      )
+    ])
+    error_message = "must be one of: Dynamic, Static"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.public_ips : (
+        v.ddos_protection_mode == null || (contains(["Disabled", "Enabled", "VirtualNetworkInherited"], v.ddos_protection_mode))
+      )
+    ])
+    error_message = "must be one of: Disabled, Enabled, VirtualNetworkInherited"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.public_ips : (
         v.edge_zone == null || (length(v.edge_zone) > 0)
       )
     ])
@@ -86,10 +110,50 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.public_ips : (
+        v.ip_version == null || (contains(["IPv4", "IPv6"], v.ip_version))
+      )
+    ])
+    error_message = "must be one of: IPv4, IPv6"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.public_ips : (
+        v.sku == null || (contains(["Basic", "Standard", "StandardV2"], v.sku))
+      )
+    ])
+    error_message = "must be one of: Basic, Standard, StandardV2"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.public_ips : (
+        v.sku_tier == null || (contains(["Global", "Regional"], v.sku_tier))
+      )
+    ])
+    error_message = "must be one of: Global, Regional"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.public_ips : (
         v.idle_timeout_in_minutes == null || (v.idle_timeout_in_minutes >= 4 && v.idle_timeout_in_minutes <= 30)
       )
     ])
     error_message = "must be between 4 and 30"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.public_ips : (
+        v.domain_name_label == null || (can(regex("^[a-z][a-z0-9-]{1,61}[a-z0-9]$", v.domain_name_label)))
+      )
+    ])
+    error_message = "must contain only lowercase alphanumeric characters, numbers and hyphens. It must start with a letter, end only with a number or letter and not exceed 63 characters in length"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.public_ips : (
+        v.domain_name_label_scope == null || (contains(["NoReuse", "ResourceGroupReuse", "SubscriptionReuse", "TenantReuse"], v.domain_name_label_scope))
+      )
+    ])
+    error_message = "must be one of: NoReuse, ResourceGroupReuse, SubscriptionReuse, TenantReuse"
   }
   validation {
     condition = alltrue([
@@ -107,6 +171,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 16 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 8 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
