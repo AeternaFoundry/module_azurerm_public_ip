@@ -33,19 +33,19 @@ EOT
     location                = string
     name                    = string
     resource_group_name     = string
-    sku_tier                = optional(string)
-    sku                     = optional(string)
-    reverse_fqdn            = optional(string)
-    public_ip_prefix_id     = optional(string)
-    ip_version              = optional(string)
-    ip_tags                 = optional(map(string))
-    edge_zone               = optional(string)
-    tags                    = optional(map(string))
-    domain_name_label_scope = optional(string)
-    domain_name_label       = optional(string)
-    ddos_protection_plan_id = optional(string)
     ddos_protection_mode    = optional(string)
+    ddos_protection_plan_id = optional(string)
+    domain_name_label       = optional(string)
+    domain_name_label_scope = optional(string)
+    edge_zone               = optional(string)
     idle_timeout_in_minutes = optional(number)
+    ip_tags                 = optional(map(string))
+    ip_version              = optional(string)
+    public_ip_prefix_id     = optional(string)
+    reverse_fqdn            = optional(string)
+    sku                     = optional(string)
+    sku_tier                = optional(string)
+    tags                    = optional(map(string))
     zones                   = optional(set(string))
     timeouts = optional(object({
       create = optional(string)
@@ -58,6 +58,14 @@ EOT
     condition = alltrue([
       for k, v in var.public_ips : (
         length(v.name) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.public_ips : (
+        length(trimspace(v.location)) > 0
       )
     ])
     error_message = "must not be empty"
@@ -100,7 +108,7 @@ EOT
         contains(["Dynamic", "Static"], v.allocation_method)
       )
     ])
-    error_message = "must be one of: Dynamic, Static"
+    error_message = "must be one of: \"Dynamic\", \"Static\""
   }
   validation {
     condition = alltrue([
@@ -108,7 +116,15 @@ EOT
         v.ddos_protection_mode == null || (contains(["Disabled", "Enabled", "VirtualNetworkInherited"], v.ddos_protection_mode))
       )
     ])
-    error_message = "must be one of: Disabled, Enabled, VirtualNetworkInherited"
+    error_message = "must be one of: \"Disabled\", \"Enabled\", \"VirtualNetworkInherited\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.public_ips : (
+        v.ddos_protection_plan_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.ddos_protection_plan_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -124,7 +140,7 @@ EOT
         v.ip_version == null || (contains(["IPv4", "IPv6"], v.ip_version))
       )
     ])
-    error_message = "must be one of: IPv4, IPv6"
+    error_message = "must be one of: \"IPv4\", \"IPv6\""
   }
   validation {
     condition = alltrue([
@@ -132,7 +148,7 @@ EOT
         v.sku == null || (contains(["Basic", "Standard", "StandardV2"], v.sku))
       )
     ])
-    error_message = "must be one of: Basic, Standard, StandardV2"
+    error_message = "must be one of: \"Basic\", \"Standard\", \"StandardV2\""
   }
   validation {
     condition = alltrue([
@@ -140,7 +156,7 @@ EOT
         v.sku_tier == null || (contains(["Global", "Regional"], v.sku_tier))
       )
     ])
-    error_message = "must be one of: Global, Regional"
+    error_message = "must be one of: \"Global\", \"Regional\""
   }
   validation {
     condition = alltrue([
@@ -164,7 +180,15 @@ EOT
         v.domain_name_label_scope == null || (contains(["NoReuse", "ResourceGroupReuse", "SubscriptionReuse", "TenantReuse"], v.domain_name_label_scope))
       )
     ])
-    error_message = "must be one of: NoReuse, ResourceGroupReuse, SubscriptionReuse, TenantReuse"
+    error_message = "must be one of: \"NoReuse\", \"ResourceGroupReuse\", \"SubscriptionReuse\", \"TenantReuse\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.public_ips : (
+        v.public_ip_prefix_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.public_ip_prefix_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -182,6 +206,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 8 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 3 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
